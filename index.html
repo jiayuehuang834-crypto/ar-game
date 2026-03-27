@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>最简单的 WebAR 接宝游戏</title>
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <style>
+        #ui {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            color: white; font-family: sans-serif; text-align: center; z-index: 10;
+        }
+        button { padding: 10px 20px; font-size: 18px; background: #27ae60; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+
+<body style="margin: 0; overflow: hidden;">
+
+    <div id="ui">
+        <div id="score">得分: 0</div>
+        <button id="start-btn">开始游戏 (请允许摄像头权限)</button>
+    </div>
+
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+        
+        <a-entity camera>
+            <a-box id="basket" position="0 -1.5 -3" scale="1 0.2 1" material="color: #3498db; opacity: 0.8;">
+                <a-text value="CATCHER" align="center" position="0 0.3 0" scale="0.5 0.5 0.5"></a-text>
+            </a-box>
+        </a-entity>
+
+        <a-entity id="game-world"></a-entity>
+
+    </a-scene>
+
+    <script>
+        let score = 0;
+        let gameActive = false;
+        const gameWorld = document.querySelector('#game-world');
+        const basket = document.querySelector('#basket');
+        const scoreDisplay = document.querySelector('#score');
+
+        // 开始游戏
+        document.getElementById('start-btn').onclick = function() {
+            this.style.display = 'none';
+            gameActive = true;
+            spawnItem();
+        };
+
+        function spawnItem() {
+            if (!gameActive) return;
+
+            // 创建一个掉落的球
+            const item = document.createElement('a-sphere');
+            // 随机产生在前方 5米左右的随机位置
+            const x = (Math.random() - 0.5) * 4; 
+            item.setAttribute('position', `${x} 5 -5`);
+            item.setAttribute('radius', '0.2');
+            item.setAttribute('color', '#e74c3c');
+            gameWorld.appendChild(item);
+
+            // 让物体往下掉的逻辑
+            let posY = 5;
+            const fallInterval = setInterval(() => {
+                posY -= 0.05; // 掉落速度
+                item.setAttribute('position', `${x} ${posY} -5`);
+
+                // 简单的碰撞检测
+                // 获取相机(手机)的实时位置
+                const cameraPos = document.querySelector('a-entity[camera]').object3D.position;
+                
+                // 判断物体是否掉到了篮子的高度
+                if (posY < -1.4 && posY > -1.6) {
+                    // 计算物体 X 与 相机 X 的距离
+                    // 在 AR 中，移动手机会改变 cameraPos.x
+                    if (Math.abs(x - cameraPos.x) < 0.6) {
+                        score++;
+                        scoreDisplay.innerText = "得分: " + score;
+                        clearInterval(fallInterval);
+                        item.remove();
+                    }
+                }
+
+                // 掉出底线
+                if (posY < -3) {
+                    clearInterval(fallInterval);
+                    item.remove();
+                }
+            }, 20);
+
+            // 每隔 2 秒产生一个新的
+            setTimeout(spawnItem, 2000);
+        }
+    </script>
+</body>
+</html>
